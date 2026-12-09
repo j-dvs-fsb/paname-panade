@@ -26,6 +26,7 @@ const ADDED_COLUMNS = {
   },
   exposition: {
     price_note: { type: DataTypes.STRING(200) },
+    hidden_reason: { type: DataTypes.STRING(300) },
   },
   // Champs attendus par Better Auth sur la table `user` historique.
   user: {

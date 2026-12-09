@@ -39,7 +39,10 @@ module.exports = (sequelize) => {
       // published | draft | archived (terminée, posé par services/archive.js, jamais à la main)
       // | museum_closed (collection permanente d'un musée fermé, cf. services/migrate.js)
       // | collector_removed (retirée de l'export du collecteur, cf. services/collectorImport.js)
+      // | hors_perimetre | doublon (masquées par le nettoyage, cf. services/nettoyage.js)
       status: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "published" },
+      // Pourquoi la fiche est masquée (nettoyage), affiché dans l'admin.
+      hidden_reason: { type: DataTypes.STRING(300) },
     },
     {
       tableName: "exposition",

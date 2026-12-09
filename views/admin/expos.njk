@@ -12,9 +12,14 @@
     <div class="col-auto">
       <select class="form-select form-select-sm" name="status" data-autosubmit>
         <option value="" {{ 'selected' if not status else '' }}>Tous statuts</option>
-        <option value="published" {{ 'selected' if status=='published' else '' }}>Publiées</option>
-        <option value="draft" {{ 'selected' if status=='draft' else '' }}>Brouillons</option>
-        <option value="archived" {{ 'selected' if status=='archived' else '' }}>Terminées (archivées)</option>
+        {% set libelles = {
+          "published": "Publiées", "draft": "Brouillons", "archived": "Terminées (archivées)",
+          "hors_perimetre": "Masquées : hors des musées", "doublon": "Masquées : doublons",
+          "collector_removed": "Retirées par le collecteur", "museum_closed": "Musée fermé"
+        } %}
+        {% for s in statuts %}
+        <option value="{{ s }}" {{ 'selected' if status==s else '' }}>{{ libelles[s] or s }}</option>
+        {% endfor %}
       </select>
     </div>
     <div class="col-auto"><button class="btn btn-outline-ink btn-sm">Filtrer</button></div>
@@ -27,7 +32,8 @@
         <tr>
           <td><a href="{{ url_for('admin.expo_form', expo_id=e.id) }}">{{ e.title }}</a></td>
           <td class="muted small">{{ e.venue_name or (e.museum.name if e.museum else '') or '-' }}</td>
-          <td><span class="badge {{ 'badge-free' if e.status=='published' else 'bg-secondary' }}">{{ e.status }}</span></td>
+          <td><span class="badge {{ 'badge-free' if e.status=='published' else 'bg-secondary' }}">{{ e.status }}</span>
+            {% if e.hidden_reason %}<div class="muted small">{{ e.hidden_reason }}</div>{% endif %}</td>
           <td class="muted small">{{ e.source or '-' }}</td>
           <td class="text-end text-nowrap">
             <form method="post" action="{{ url_for('admin.expo_toggle_status', expo_id=e.id) }}" class="d-inline">

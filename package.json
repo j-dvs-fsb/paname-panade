@@ -14,6 +14,7 @@
     "sync": "node scripts/sync.js",
     "sync-museums": "node scripts/syncMuseums.js",
     "scrape": "node scripts/scrape.js",
+    "nettoyer": "node scripts/nettoyer.js",
     "make-admin": "node scripts/makeAdmin.js",
     "test": "node --test"
   },

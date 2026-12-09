@@ -39,22 +39,27 @@ Approche **hybride** :
    ```bash
    npm run seed
    ```
-2. **Expositions temporaires gratuites** → API officielle « Que Faire à Paris ? »
-   (`opendata.paris.fr`, Opendatasoft, gratuite, sans clé) :
+2. **Le Panade Collector** (`collector/`) → chaque matin, `POST /api/import` reçoit son
+   export : expositions, tarifs calculés et horaires des musées de la base. Il fait foi :
+   quand une expo existe déjà par une autre source, sa fiche la reprend (favoris compris).
+3. **Expositions des musées de la base** → API officielle « Que Faire à Paris ? »
+   (`opendata.paris.fr`, gratuite, sans clé), pour compléter les musées :
    ```bash
-   npm run sync -- --limit 200
+   npm run sync
    ```
-   Rejouable à volonté (idempotent via `external_id`). À mettre en cron pour rafraîchir.
-3. **Musées officiels d'Île-de-France** (coordonnées GPS, identifiants) :
+   Seuls les musées de la base sont gardés (pas les galeries, bibliothèques, centres
+   culturels), sans les visites ni les ateliers. Sur une fiche du collecteur, la synchro ne
+   remplit que les champs vides. Rejouable à volonté (idempotent via `external_id`).
+4. **Musées officiels d'Île-de-France** (coordonnées GPS, identifiants) :
    ```bash
    npm run sync-museums
    ```
-4. **Sites de musées** (Louvre, Paris Musées) → les expos arrivent en brouillon,
-   à valider dans l'admin :
-   ```bash
-   npm run scrape            # simulation
-   npm run scrape -- --commit
-   ```
+
+**Nettoyage** : `/admin/nettoyage` (ou `npm run nettoyer`, puis `-- --commit`) montre puis
+masque ce qui n'est pas dans un musée de la base, les activités et les doublons. Rien n'est
+supprimé ; une fiche republiée à la main dans l'admin n'est plus jamais masquée.
+
+L'ancien scraping (`npm run scrape`) est remplacé par le collecteur.
 
 Donner les droits admin à un compte existant :
 
@@ -88,7 +93,7 @@ paname-panade/
 │   └── middleware/       # session utilisateur, CSRF, limitation de débit
 ├── views/                # gabarits Nunjucks
 ├── public/css/style.css  # feuille de style
-└── scripts/              # commandes `npm run …` (seed, sync, scrape, make-admin)
+└── scripts/              # commandes `npm run …` (seed, sync, nettoyer, make-admin)
 ```
 
 ## Production

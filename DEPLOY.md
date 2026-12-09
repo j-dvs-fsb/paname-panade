@@ -120,8 +120,9 @@ rsync -avz --delete \
 |---|---|
 | `npm start` | lance le serveur |
 | `npm run seed` | musées gratuits permanents (liste curée) |
-| `npm run sync [-- --limit N]` | sync expos QFAP |
-| `npm run scrape [-- --commit]` | scrape sites musées (Louvre, Paris Musées) → brouillons |
+| `npm run sync [-- --limit N]` | sync expos QFAP, musées de la base seulement |
+| `npm run nettoyer [-- --commit]` | masque ce qui n'est pas un musée de la base, les activités, les doublons (aussi dans `/admin/nettoyage`) |
+| `npm run scrape [-- --commit]` | ancien scraping, remplacé par le collecteur |
 | `npm run make-admin -- <email> [--off]` | (dé)promotion admin |
 
 ## 6. GitHub

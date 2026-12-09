@@ -26,6 +26,10 @@ const { cleanValue, coerceUrl } = require("../lib/values");
 const { nextLocalMuseumId } = require("../lib/dedup");
 const { toSlug } = require("../lib/slug");
 const { syncClosedCollections } = require("../services/migrate");
+const { planifier, appliquer: appliquerNettoyage, resume, MASQUES, GARDEE } = require("../services/nettoyage");
+
+// Statuts proposés dans le filtre de la liste des expositions.
+const STATUTS_ADMIN = ["published", "draft", "archived", "hors_perimetre", "doublon", "collector_removed", "museum_closed"];
 
 const router = express.Router();
 router.use(requireAdmin);
@@ -94,9 +98,9 @@ router.get("/expositions", async (req, res) => {
   const status = (req.query.status || "").trim();
   const where = {};
   if (q) where.title = { [Op.like]: `%${q}%` };
-  if (["draft", "published", "archived"].includes(status)) where.status = status;
+  if (STATUTS_ADMIN.includes(status)) where.status = status;
   const expos = await Exposition.findAll({ where, order: [["id", "DESC"]] });
-  res.render("admin/expos.njk", { expos, q, status });
+  res.render("admin/expos.njk", { expos, q, status, statuts: STATUTS_ADMIN });
 });
 
 async function renderExpoForm(res, expo) {
@@ -140,6 +144,7 @@ async function handleExpoForm(req, res) {
     expo.reservation = f.reservation || "non_necessaire";
     expo.reservation_url = cleanUrl(f.reservation_url);
     expo.museum_id = f.museum_id ? parseInt(f.museum_id, 10) : null;
+    if (f.status === "published" && MASQUES.includes(expo.status)) expo.hidden_reason = GARDEE;
     expo.status = f.status === "published" ? "published" : "draft";
     await expo.save();
     req.flash("success", "Exposition enregistrée.");
@@ -156,6 +161,9 @@ router.post("/expositions/:id/edit", handleExpoForm);
 router.post("/expositions/:id/statut", async (req, res) => {
   const expo = await Exposition.findByPk(req.params.id);
   if (!expo) return res.status(404).render("404.njk");
+  // Republier une fiche masquée par le nettoyage : c'est une décision humaine,
+  // le nettoyage ne la masquera plus.
+  if (MASQUES.includes(expo.status)) expo.hidden_reason = GARDEE;
   expo.status = expo.status === "published" ? "draft" : "published";
   await expo.save();
   req.flash("info", `Statut : ${expo.status}.`);
@@ -334,11 +342,30 @@ router.post("/signalements/:id/supprimer", async (req, res) => {
   res.redirect(req.get("referer") || urlFor("admin.reports"));
 });
 
+// --- Nettoyage : ne garder que les vrais musées (services/nettoyage.js) ---
+router.get("/nettoyage", async (req, res) => {
+  const plan = await planifier();
+  res.render("admin/nettoyage.njk", { plan, compte: resume(plan) });
+});
+
+router.post("/nettoyage", async (req, res) => {
+  try {
+    const { rattachees, hors_perimetre, doublons } = resume(await appliquerNettoyage());
+    req.flash("success", `Nettoyage : ${rattachees} fiche(s) rattachée(s) à leur musée, `
+      + `${hors_perimetre} masquée(s) hors périmètre, ${doublons} doublon(s) masqué(s).`);
+  } catch (e) {
+    req.flash("danger", `Erreur nettoyage : ${e.message}`);
+  }
+  res.redirect(urlFor("admin.nettoyage"));
+});
+
 router.post("/sync-qfap", async (req, res) => {
   const { runSync } = require("../services/sync");
   try {
-    const { created, updated, archived } = await runSync({ limit: 200 });
-    req.flash("success", `Sync QFAP : ${created} créées, ${updated} mises à jour, ${archived} terminée(s) archivée(s).`);
+    // La plupart des expos du flux ne sont pas dans un musée de la base : on lit tout le flux.
+    const { created, updated, completed, ignored, archived } = await runSync({ limit: 1000 });
+    req.flash("success", `Sync QFAP : ${created} créées, ${updated} mises à jour, ${completed} fiche(s) du collecteur `
+      + `complétée(s), ${ignored} ignorée(s) hors musées, ${archived} terminée(s) archivée(s).`);
   } catch (e) {
     req.flash("danger", `Erreur sync : ${e.message}`);
   }

@@ -19,7 +19,11 @@
 //   - les expositions « payant » et « à confirmer » ne sont pas montrées : le
 //     site ne liste que des expos gratuites ou à tarif réduit pour les -26 ans ;
 //   - une exposition déjà présente sur le site par une autre source (même
-//     lien ou même titre dans le même musée) n'est pas dupliquée.
+//     lien ou même titre dans le même musée) n'est pas dupliquée : la fiche
+//     du collecteur la reprend (tarif calculé, dates vérifiées) en gardant
+//     ses favoris, ses visites, et sa description ou son image si le
+//     collecteur n'en a pas. Une saisie de l'admin (source « manuel ») n'est
+//     jamais reprise.
 
 const crypto = require("crypto");
 const { Op } = require("sequelize");
@@ -140,26 +144,36 @@ async function slugLibre(base, pris, transaction) {
 
 // Une expo d'une autre source (QFAP, admin, scraping) qui est la même : même
 // lien ou même titre dans le même musée ; pour une collection permanente, le
-// musée en a déjà une.
+// musée en a déjà une. Renvoie la fiche trouvée, ou null.
 function doublon(e, musee, existantes) {
   const autres = existantes.filter((x) => x.museum_id === musee.id && !(x.external_id || "").startsWith(PREFIXE));
-  if (e.portee === "permanent") return autres.some((x) => x.source === "permanent");
+  if (e.portee === "permanent") return autres.find((x) => x.source === "permanent") || null;
   const lien = safeUrl(e.url);
   const titre = toSlug(e.titre);
-  return autres.some((x) => (lien && safeUrl(x.url) === lien) || toSlug(x.title) === titre);
+  return autres.find((x) => (lien && safeUrl(x.url) === lien) || toSlug(x.title) === titre) || null;
+}
+
+// Fiches masquées automatiquement (retirée de l'export, nettoyage) : le
+// collecteur, qui fait foi, peut les republier. Un brouillon posé dans l'admin
+// reste un brouillon, sauf les brouillons du scraping, jamais relus.
+const REPUBLIABLES = new Set(["published", RETIREE, "hors_perimetre", "doublon"]);
+
+function peutReprendre(existante, e) {
+  return e.portee !== "permanent" && existante.source !== "manuel" && existante.source !== "permanent";
 }
 
 async function appliquer(contenu) {
   const bilan = {
     lieux: contenu.lieux.length, musees_rattaches: 0, musees_crees: [], horaires_completes: 0,
-    expos_creees: 0, expos_mises_a_jour: 0, expos_retirees: 0, doublons_ignores: [], non_affichees: {},
+    expos_creees: 0, expos_mises_a_jour: 0, expos_retirees: 0, fiches_reprises: [], doublons_ignores: [],
+    non_affichees: {},
   };
   const transaction = await sequelize.transaction();
   try {
     const musees = await Museum.findAll({ transaction });
     const existantes = await Exposition.findAll({
       where: { status: { [Op.ne]: "archived" } },
-      attributes: ["id", "museum_id", "title", "url", "source", "external_id"],
+      attributes: ["id", "museum_id", "title", "url", "source", "external_id", "status", "description", "image_url"],
       transaction,
     });
     const duCollecteur = new Map(
@@ -188,6 +202,7 @@ async function appliquer(contenu) {
 
       for (const e of lieu.expositions || []) {
         const cle = PREFIXE + e.id;
+        let existante;
         const categorie = e.gratuite.categorie;
         if (!AFFICHEES.has(categorie)) {
           bilan.non_affichees[categorie] = (bilan.non_affichees[categorie] || 0) + 1;
@@ -214,9 +229,18 @@ async function appliquer(contenu) {
           if (deja.status === RETIREE) donnees.status = "published";
           await deja.update(donnees, { transaction });
           bilan.expos_mises_a_jour += 1;
-        } else if (doublon(e, musee, existantes)) {
-          bilan.doublons_ignores.push(`${lieu.id} : ${e.titre}`);
-          continue;
+        } else if ((existante = doublon(e, musee, existantes))) {
+          if (!peutReprendre(existante, e)) {
+            bilan.doublons_ignores.push(`${lieu.id} : ${e.titre}`);
+            continue;
+          }
+          const reprise = { ...donnees, hidden_reason: null };
+          if (!reprise.description && existante.description) delete reprise.description;
+          if (!reprise.image_url && existante.image_url) delete reprise.image_url;
+          if (REPUBLIABLES.has(existante.status) || existante.source === "scraping") reprise.status = "published";
+          await Exposition.update(reprise, { where: { id: existante.id }, transaction });
+          existantes.splice(existantes.indexOf(existante), 1);
+          bilan.fiches_reprises.push(`${lieu.id} : ${e.titre} (#${existante.id}, ${existante.source || "source inconnue"})`);
         } else {
           await Exposition.create(
             { ...donnees, slug: await slugLibre(e.titre, slugsPris, transaction), status: "published" },

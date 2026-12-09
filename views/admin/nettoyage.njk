@@ -1,0 +1,53 @@
+{% extends "base.njk" %}
+{% block title %}Admin · Nettoyage{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <h1 class="mb-2">Nettoyage de la base</h1>
+  <p class="muted mb-4">
+    Le site ne montre que les musées de sa base. Voici ce que le nettoyage ferait.
+    <strong>Rien n'est supprimé</strong> : les fiches masquées restent en base (favoris et visites
+    compris) et se republient d'un clic dans la liste des expositions. Une fiche republiée
+    à la main n'est plus jamais masquée.
+  </p>
+
+  <div class="d-flex flex-wrap gap-3 mb-4">
+    <div class="border rounded px-3 py-2"><strong>{{ compte.rattachees }}</strong> à rattacher à leur musée</div>
+    <div class="border rounded px-3 py-2"><strong>{{ compte.hors_perimetre }}</strong> à masquer : hors des musées</div>
+    <div class="border rounded px-3 py-2"><strong>{{ compte.doublons }}</strong> doublon(s) à masquer</div>
+  </div>
+
+  {% if compte.rattachees or compte.hors_perimetre or compte.doublons %}
+    <form method="post" action="{{ url_for('admin.nettoyage') }}" class="mb-5"
+          data-confirm="Appliquer le nettoyage ? Les fiches sont masquées, pas supprimées.">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button class="btn btn-ink">Appliquer le nettoyage</button>
+    </form>
+  {% else %}
+    <p class="mb-5">La base est propre : rien à faire.</p>
+  {% endif %}
+
+  {% macro tableau(titre, lignes, colonne, champ) %}
+    {% if lignes|length %}
+      <h2 class="h5 mt-4">{{ titre }} ({{ lignes|length }})</h2>
+      <table class="table table-sm align-middle">
+        <thead><tr><th>Titre</th><th>Source</th><th>Dates</th><th>{{ colonne }}</th></tr></thead>
+        <tbody>
+          {% for r in lignes %}
+            <tr>
+              <td><a href="{{ url_for('admin.expo_form', expo_id=r.id) }}">{{ r.titre }}</a>
+                {% if r.statut != 'published' %}<span class="badge bg-secondary">{{ r.statut }}</span>{% endif %}</td>
+              <td class="muted small">{{ r.source }}</td>
+              <td class="muted small text-nowrap">{{ r.date_debut or '?' }} → {{ r.date_fin or '?' }}</td>
+              <td class="small">{{ r[champ] }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+  {% endmacro %}
+
+  {{ tableau("Rattachées à leur musée", plan.rattacher, "Musée", "musee") }}
+  {{ tableau("Masquées : hors des musées du site", plan.hors_perimetre, "Motif", "motif") }}
+  {{ tableau("Masquées : doublons", plan.doublons, "Motif", "motif") }}
+</div>
+{% endblock %}

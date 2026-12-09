@@ -40,6 +40,7 @@ const ROUTES = {
 
   "admin.dashboard": () => "/admin",
   "admin.expos": () => "/admin/expositions",
+  "admin.nettoyage": () => "/admin/nettoyage",
   "admin.museums": () => "/admin/musees",
   "admin.users": () => "/admin/utilisateurs",
   "admin.user_role": (p) => `/admin/utilisateurs/${take(p, "user_id")}/role`,
