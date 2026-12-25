@@ -33,7 +33,7 @@ Le collecteur (sur le Mac) dépose son export sur la branche `donnees` du dépô
 démarrage puis toutes les heures, le vérifie et l'applique en entier ou pas du tout.
 
 1. Déploie la version du site qui contient `src/services/collectorPull.js`.
-2. Dans le Manager, ajoute la variable
+2. Dans le `.env` à la racine du site sur le serveur (cette offre n'a pas de variables dans le Manager), ajoute
    `PANADE_EXPORT_URL=https://raw.githubusercontent.com/j-dvs-fsb/paname-panade/donnees/export.json`.
 3. Sur le Mac, dans `collector/.env` : `PANADE_PUBLISH_GITHUB=1`, puis `panade publish` une première
    fois (elle crée la branche `donnees`).
