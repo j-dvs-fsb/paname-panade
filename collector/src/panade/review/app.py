@@ -229,7 +229,7 @@ def creer_app(chemin_db: str, *, aujourdhui: Callable[[], date] = date.today) ->
     def rejeter(expo_id: int, con=Depends(connexion)):
         charger(con, expo_id)
         with con:
-            con.execute("UPDATE expositions SET etat = 'rejete', motif_revue = 'rejetée par une personne' WHERE id = ?", (expo_id,))
+            con.execute("UPDATE expositions SET etat = 'rejete', motif_revue = 'écartée à la main' WHERE id = ?", (expo_id,))
         return retour(con, expo_id)
 
     return app

@@ -327,10 +327,25 @@
      "regime": "reduit",
      "audience": "moins_26",
      "recurrence": "toujours",
-     "justificatif": "jeunes de 18 à 26 ans inclus (tarif réduit de la grille Crypte et Catacombes) ; montant non lu",
-     "verifie_le": "2026-11-09",
-     "verifie_par": "claude-client-poli",
-     "source_url": "https://www.parismusees.paris.fr/fr/votre-visite/tarifs"
+     "prix": 9,
+     "plein_tarif": 11,
+     "justificatif": "18-26 ans, justificatif d'âge",
+     "verifie_le": "2026-12-25",
+     "verifie_par": "agent",
+     "source_url": "https://www.crypte.paris.fr/visiter/tarifs"
+    }
+   ],
+   "verification": {
+    "verifie_le": "2026-11-09",
+    "verifie_par": "agent"
+   },
+   "retirer_tarifs": [
+    {
+     "portee": "tout",
+     "regime": "reduit",
+     "audience": "moins_26",
+     "recurrence": "toujours",
+     "prix": null
     }
    ]
   },
@@ -454,7 +469,11 @@
      "libelle": "25 décembre",
      "recurrent_annuel": true
     }
-   ]
+   ],
+   "verification": {
+    "verifie_le": "2026-11-09",
+    "verifie_par": "agent"
+   }
   },
   "maison-de-balzac": {
    "etat_web": "ok",
@@ -467,10 +486,12 @@
      "regime": "reduit",
      "audience": "moins_26",
      "recurrence": "toujours",
-     "justificatif": "jeunes de 18 à 26 ans inclus ; montant propre à chaque exposition, non lu",
-     "verifie_le": "2026-11-09",
-     "verifie_par": "claude-client-poli",
-     "source_url": "https://www.parismusees.paris.fr/fr/votre-visite/tarifs"
+     "prix": 9,
+     "plein_tarif": 11,
+     "justificatif": "18-26 ans, justificatif d'âge",
+     "verifie_le": "2026-12-25",
+     "verifie_par": "agent",
+     "source_url": "https://www.maisondebalzac.paris.fr/votre-visite/informations-pratiques"
     }
    ],
    "horaires": [
@@ -534,6 +555,19 @@
      "ferme": false,
      "ouverture": "10:00",
      "fermeture": "18:00"
+    }
+   ],
+   "verification": {
+    "verifie_le": "2026-11-09",
+    "verifie_par": "agent"
+   },
+   "retirer_tarifs": [
+    {
+     "portee": "temporaire",
+     "regime": "reduit",
+     "audience": "moins_26",
+     "recurrence": "toujours",
+     "prix": null
     }
    ]
   },
@@ -874,7 +908,11 @@
      "ouverture": "10:00",
      "fermeture": "18:00"
     }
-   ]
+   ],
+   "verification": {
+    "verifie_le": "2026-11-09",
+    "verifie_par": "agent"
+   }
   },
   "musee-cognacq-jay-musee-du-xviiie-siecle-de-la-ville-de-pari": {
    "expos_url": "https://www.museecognacqjay.paris.fr/",
@@ -968,7 +1006,11 @@
      "ouverture": "10:00",
      "fermeture": "18:00"
     }
-   ]
+   ],
+   "verification": {
+    "verifie_le": "2026-11-09",
+    "verifie_par": "agent"
+   }
   },
   "musee-d-art-et-d-histoire-de-l-hopital-sainte-anne": {
    "expos_url": "https://mahhsa.fr/expo-du-moment/",
@@ -1071,7 +1113,15 @@
   },
   "musee-d-art-et-d-histoire-du-judaisme": {
    "expos_url": "https://www.mahj.org/fr/programme/l-agenda-du-mahj?f%5B0%5D=field_ag_type_manifestation%3A422",
-   "etat_web": "ok"
+   "etat_web": "ok",
+   "retirer_tarifs": [
+    {
+     "portee": "temporaire",
+     "regime": "gratuit",
+     "audience": "tous",
+     "recurrence": "toujours"
+    }
+   ]
   },
   "musee-d-art-moderne-de-la-ville-de-paris": {
    "etat_web": "ok",
@@ -1164,7 +1214,11 @@
      "ouverture": "10:00",
      "fermeture": "18:00"
     }
-   ]
+   ],
+   "verification": {
+    "verifie_le": "2026-11-09",
+    "verifie_par": "agent"
+   }
   },
   "musee-d-ennery": {
    "etat_web": "ferme_travaux",
@@ -1174,7 +1228,24 @@
    "etat_web": "anti_robots",
    "note": "403 au robot identifié : pas de contournement, collecte manuelle",
    "tier": "T4",
-   "expos_url": "https://www.musee-orsay.fr/fr/expositions"
+   "expos_url": "https://www.musee-orsay.fr/fr/expositions",
+   "tarifs": [
+    {
+     "portee": "tout",
+     "regime": "gratuit",
+     "audience": "moins_26_ue",
+     "prix": 0,
+     "recurrence": "toujours",
+     "justificatif": "18-25 ans de l'Union européenne ou résidents, pièce d'identité",
+     "verifie_le": "2026-12-25",
+     "verifie_par": "agent",
+     "source_url": "https://www.musee-orsay.fr/fr/vous-etes/visiteurs-individuels/jeunes-adultes"
+    }
+   ],
+   "verification": {
+    "verifie_le": "2026-12-25",
+    "verifie_par": "agent"
+   }
   },
   "musee-de-l-armee": {
    "expos_url": "https://www.musee-armee.fr/au-programme/expositions.html",
@@ -1666,7 +1737,11 @@
      "recurrent_annuel": true
     }
    ],
-   "note": "fermé les jours fériés (seuls les fériés à date fixe sont posés) ; pause de midi chaque jour"
+   "note": "fermé les jours fériés (seuls les fériés à date fixe sont posés) ; pause de midi chaque jour",
+   "verification": {
+    "verifie_le": "2026-11-09",
+    "verifie_par": "agent"
+   }
   },
   "musee-de-la-grande-loge-de-france": {
    "etat_web": "anti_robots",
@@ -1674,7 +1749,7 @@
    "tier": "T4"
   },
   "musee-de-la-liberation-de-paris-musee-du-general-leclerc-mus": {
-   "expos_url": "https://www.museeliberation-leclerc.paris.fr/",
+   "expos_url": "https://www.museeliberation-leclerc-moulin.paris.fr/",
    "etat_web": "ok",
    "note": "site propre en maintenance (503) le 2026-10-29 ; expositions lues sur le portail parismusees.paris.fr ; site propre toujours en maintenance (503) le 2026-11-09 ; tarifs lus sur la grille du portail parismusees.paris.fr, horaires sur la fiche d'exposition du portail",
    "tarifs_url": "https://www.parismusees.paris.fr/fr/votre-visite/tarifs",
@@ -1765,6 +1840,13 @@
      "ouverture": "10:00",
      "fermeture": "18:00"
     }
+   ],
+   "verification": {
+    "verifie_le": "2026-11-09",
+    "verifie_par": "agent"
+   },
+   "corriger": [
+    "expos_url"
    ]
   },
   "musee-de-la-musique": {
@@ -1778,7 +1860,24 @@
    "etat_web": "anti_robots",
    "note": "pare-feu applicatif (« Request Rejected ») : pas de contournement, collecte manuelle",
    "tier": "T4",
-   "expos_url": "https://www.museepostal.fr/"
+   "expos_url": "https://www.museepostal.fr/",
+   "tarifs": [
+    {
+     "portee": "tout",
+     "regime": "gratuit",
+     "audience": "moins_26",
+     "prix": 0,
+     "plein_tarif": 13,
+     "recurrence": "toujours",
+     "verifie_le": "2026-12-25",
+     "verifie_par": "agent",
+     "source_url": "https://www.museepostal.fr/tarifs"
+    }
+   ],
+   "verification": {
+    "verifie_le": "2026-12-25",
+    "verifie_par": "agent"
+   }
   },
   "musee-de-la-vie-romantique": {
    "etat_web": "ok",
@@ -1835,7 +1934,41 @@
   },
   "musee-des-arts-decoratifs-union-centrale-des-arts-decoratifs": {
    "etat_web": "anti_robots",
-   "note": "madparis.fr coupe la connexion aux robots : pas de contournement, collecte manuelle ou flux RSS si le site le rouvre"
+   "note": "madparis.fr coupe la connexion aux robots : pas de contournement, collecte manuelle ou flux RSS si le site le rouvre",
+   "retirer_tarifs": [
+    {
+     "portee": "tout",
+     "regime": "gratuit",
+     "audience": "moins_26",
+     "recurrence": "toujours"
+    }
+   ],
+   "tarifs": [
+    {
+     "portee": "permanent",
+     "regime": "gratuit",
+     "audience": "moins_26_ue",
+     "prix": 0,
+     "plein_tarif": 15,
+     "recurrence": "toujours",
+     "justificatif": "18-25 ans de l'Union européenne ou résidents, pièce d'identité",
+     "verifie_le": "2026-12-25",
+     "verifie_par": "agent",
+     "source_url": "https://madparis.fr/Tarifs-et-gratuites"
+    },
+    {
+     "portee": "temporaire",
+     "regime": "reduit",
+     "audience": "moins_26_ue",
+     "prix": 10,
+     "plein_tarif": 18,
+     "recurrence": "toujours",
+     "justificatif": "18-25 ans de l'Union européenne ou résidents, pièce d'identité ; billet expositions et collections",
+     "verifie_le": "2026-12-25",
+     "verifie_par": "agent",
+     "source_url": "https://madparis.fr/Tarifs-et-gratuites"
+    }
+   ]
   },
   "musee-des-arts-et-metiers": {
    "expos_url": "https://www.arts-et-metiers.net/musee/programmation-2026-2027",
@@ -2003,6 +2136,17 @@
      "verifie_le": "2026-11-09",
      "verifie_par": "claude-client-poli",
      "source_url": "https://www.monnaiedeparis.fr/fr/le-lieu-culturel/preparer-sa-visite/billets-et-tarifs"
+    },
+    {
+     "portee": "temporaire",
+     "regime": "gratuit",
+     "audience": "moins_26",
+     "prix": 0,
+     "plein_tarif": 12,
+     "recurrence": "toujours",
+     "verifie_le": "2026-12-25",
+     "verifie_par": "agent",
+     "source_url": "https://www.monnaiedeparis.fr/fr/exposition-fragonard-100-ans-collections-savoir-faire"
     }
    ],
    "horaires": [
@@ -2090,7 +2234,11 @@
      "libelle": "25 décembre",
      "recurrent_annuel": true
     }
-   ]
+   ],
+   "verification": {
+    "verifie_le": "2026-12-25",
+    "verifie_par": "agent"
+   }
   },
   "musee-des-monuments-francais": {
    "expos_url": "https://www.citedelarchitecture.fr/fr/agenda/type_evenement/exposition-98?date=tout",
@@ -2492,7 +2640,36 @@
    "etat_web": "anti_robots",
    "note": "défi JavaScript anti-robots (« requires JS enabled and cookies ») : pas de contournement, collecte manuelle",
    "tier": "T4",
-   "expos_url": "https://www.musee-moyenage.fr/"
+   "expos_url": "https://www.musee-moyenage.fr/",
+   "tarifs": [
+    {
+     "portee": "tout",
+     "regime": "gratuit",
+     "audience": "moins_26_ue",
+     "prix": 0,
+     "plein_tarif": 14,
+     "recurrence": "toujours",
+     "justificatif": "18-25 ans de l'Union européenne ou résidents, pièce d'identité",
+     "verifie_le": "2026-12-25",
+     "verifie_par": "agent",
+     "source_url": "https://www.musee-moyenage.fr/informations-pratiques"
+    },
+    {
+     "portee": "tout",
+     "regime": "gratuit",
+     "audience": "tous",
+     "prix": 0,
+     "plein_tarif": 14,
+     "recurrence": "1er_dimanche",
+     "verifie_le": "2026-12-25",
+     "verifie_par": "agent",
+     "source_url": "https://www.musee-moyenage.fr/informations-pratiques"
+    }
+   ],
+   "verification": {
+    "verifie_le": "2026-12-25",
+    "verifie_par": "agent"
+   }
   },
   "musee-du-quai-branly-jacques-chirac": {
    "expos_url": "https://www.quaibranly.fr/fr/expositions-evenements/au-musee/expositions",
@@ -2512,6 +2689,18 @@
      "verifie_le": "2026-11-09",
      "verifie_par": "claude-client-poli",
      "source_url": "https://www.quaibranly.fr/fr/informations-pratiques/venir/horaires-acces-et-tarifs/tarifs"
+    },
+    {
+     "portee": "tout",
+     "regime": "gratuit",
+     "audience": "moins_26_ue",
+     "prix": 0,
+     "plein_tarif": 14,
+     "recurrence": "toujours",
+     "justificatif": "18-25 ans de l'Union européenne ou résidents, pièce d'identité",
+     "verifie_le": "2026-12-25",
+     "verifie_par": "agent",
+     "source_url": "https://www.quaibranly.fr/fr/infos-pratiques"
     }
    ],
    "horaires": [
@@ -2595,7 +2784,11 @@
      "libelle": "25 décembre",
      "recurrent_annuel": true
     }
-   ]
+   ],
+   "verification": {
+    "verifie_le": "2026-12-25",
+    "verifie_par": "agent"
+   }
   },
   "musee-du-service-de-sante-des-armees-du-val-de-grace": {
    "etat_web": "sans_liste",
@@ -3280,7 +3473,11 @@
      "fermeture": "18:00",
      "derniere_entree_min": 30
     }
-   ]
+   ],
+   "verification": {
+    "verifie_le": "2026-11-09",
+    "verifie_par": "agent"
+   }
   },
   "musee-national-de-la-marine": {
    "expos_url": "https://www.musee-marine.fr/nos-musees/paris/expositions-et-evenements/les-expositions.html",
@@ -3588,7 +3785,11 @@
      "verifie_par": "claude-client-poli",
      "source_url": "https://www.parismusees.paris.fr/fr/votre-visite/tarifs"
     }
-   ]
+   ],
+   "verification": {
+    "verifie_le": "2026-11-09",
+    "verifie_par": "agent"
+   }
   },
   "museum-national-d-histoire-naturelle": {
    "expos_url": "https://www.jardindesplantesdeparis.fr/fr/expositions-evenements",
@@ -3712,7 +3913,11 @@
      "libelle": "25 décembre",
      "recurrent_annuel": true
     }
-   ]
+   ],
+   "verification": {
+    "verifie_le": "2026-11-09",
+    "verifie_par": "agent"
+   }
   },
   "pantheon": {
    "expos_url": "https://www.paris-pantheon.fr/agenda",
@@ -4073,7 +4278,11 @@
      "libelle": "25 décembre",
      "recurrent_annuel": true
     }
-   ]
+   ],
+   "verification": {
+    "verifie_le": "2026-11-09",
+    "verifie_par": "agent"
+   }
   },
   "sainte-chapelle": {
    "expos_url": "https://www.sainte-chapelle.fr/agenda",

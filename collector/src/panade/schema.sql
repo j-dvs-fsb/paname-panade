@@ -40,6 +40,14 @@ CREATE TABLE lieux (
     notes_crawler          TEXT,
     verifie_le             TEXT CHECK (verifie_le IS NULL OR date(verifie_le) IS verifie_le),
     verifie_par            TEXT,
+    -- Fiche du musée, remplie par l'agent depuis le site officiel (panade deposer-musees).
+    site_url               TEXT CHECK (site_url     IS NULL OR site_url     LIKE 'http%://%'),
+    description            TEXT,
+    adresse                TEXT,
+    code_postal            TEXT CHECK (code_postal IS NULL OR code_postal GLOB '75[01][0-9][0-9]'),
+    image_url              TEXT CHECK (image_url    IS NULL OR image_url    LIKE 'http%://%'),
+    fiche_source           TEXT,
+    fiche_verifiee_le      TEXT CHECK (fiche_verifiee_le IS NULL OR date(fiche_verifiee_le) IS fiche_verifiee_le),
     CHECK (statut <> 'verifie' OR verifie_le IS NOT NULL)
 );
 
@@ -157,4 +165,4 @@ CREATE INDEX idx_fermetures_lieu  ON fermetures (lieu_id);
 CREATE INDEX idx_expositions_lieu ON expositions (lieu_id, etat);
 CREATE INDEX idx_runs_lieu        ON runs (lieu_id, demarre_le);
 
-PRAGMA user_version = 2;
+PRAGMA user_version = 3;

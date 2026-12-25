@@ -5,7 +5,7 @@ import sqlite3
 from importlib import resources
 from pathlib import Path
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 # Migrations successives : MIGRATIONS[n] fait passer de la version n à n+1.
 # `runs` était vide en v1 (rien n'y écrivait) : on la recrée plutôt que de la modifier.
@@ -31,6 +31,16 @@ MIGRATIONS = {
         );
         CREATE INDEX idx_runs_lieu ON runs (lieu_id, demarre_le);
         PRAGMA user_version = 2;
+    """,
+    2: """
+        ALTER TABLE lieux ADD COLUMN site_url TEXT CHECK (site_url IS NULL OR site_url LIKE 'http%://%');
+        ALTER TABLE lieux ADD COLUMN description TEXT;
+        ALTER TABLE lieux ADD COLUMN adresse TEXT;
+        ALTER TABLE lieux ADD COLUMN code_postal TEXT CHECK (code_postal IS NULL OR code_postal GLOB '75[01][0-9][0-9]');
+        ALTER TABLE lieux ADD COLUMN image_url TEXT CHECK (image_url IS NULL OR image_url LIKE 'http%://%');
+        ALTER TABLE lieux ADD COLUMN fiche_source TEXT;
+        ALTER TABLE lieux ADD COLUMN fiche_verifiee_le TEXT CHECK (fiche_verifiee_le IS NULL OR date(fiche_verifiee_le) IS fiche_verifiee_le);
+        PRAGMA user_version = 3;
     """,
 }
 

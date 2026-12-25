@@ -153,15 +153,20 @@ def _alerter_muets(chemin_db: str) -> None:
 
 def cmd_collect(args: argparse.Namespace) -> int:
     """Fait tourner les extracteurs. Aucun appel de modèle."""
-    from panade import collect
+    from datetime import date
+
+    from panade import collect, pages
     from panade.http import ClientPoli
 
     con = _ouvrir(args.db)
     if con is None:
         return 1
     try:
+        deposees, remarques = pages.par_lieu(con, args.pages, date.today())
+        for remarque in remarques:
+            print(f"page déposée : {remarque}")
         with ClientPoli() as client:
-            resultats = collect.collecter(con, client, lieux_ids=args.lieu)
+            resultats = collect.collecter(con, client, lieux_ids=args.lieu, pages=deposees)
     finally:
         con.close()
     _alerter_muets(args.db)
@@ -174,6 +179,147 @@ def cmd_collect(args: argparse.Namespace) -> int:
             if r.statut == "ok" else f" {r.detail}" if r.detail else ""
         print(f"{r.statut:16} {r.lieu}{suite}")
     print("Bilan : " + ", ".join(f"{n} {s}" for s, n in sorted(comptes.items())))
+    return 0
+
+
+def cmd_a_visiter(args: argparse.Namespace) -> int:
+    """La tournée de l'agent, en JSON : les lieux où les extracteurs ne suffisent pas."""
+    import json
+    from datetime import date
+
+    from panade import agent
+
+    con = _ouvrir(args.db)
+    if con is None:
+        return 1
+    try:
+        print(json.dumps(agent.a_visiter(con, date.today()), ensure_ascii=False, indent=1))
+    finally:
+        con.close()
+    return 0
+
+
+def cmd_deposer(args: argparse.Namespace) -> int:
+    """Contrôle les fiches de l'agent et les range en relecture. Une fiche fausse refuse tout le dépôt."""
+    from pydantic import ValidationError
+
+    from panade import agent
+    from panade.agent import IMAGE_MAX
+    from panade.http import ClientPoli
+
+    try:
+        depot = agent.Depot.model_validate_json(Path(args.fichier).read_text(encoding="utf-8"))
+    except (OSError, ValidationError) as exc:
+        print(f"Dépôt refusé, rien n'a été écrit : {exc}", file=sys.stderr)
+        return 1
+    con = _ouvrir(args.db)
+    if con is None:
+        return 1
+    try:
+        if args.sans_reseau:
+            rapport = agent.deposer(con, depot)
+        else:
+            with ClientPoli(max_octets=IMAGE_MAX) as client:
+                rapport = agent.deposer(con, depot, client)
+    except ValueError as exc:
+        print(f"Dépôt refusé, rien n'a été écrit : {exc}", file=sys.stderr)
+        return 1
+    finally:
+        con.close()
+    for r in rapport.resultats:
+        print(f"{r.statut:8} {r.lieu} ({r.nouveaux} nouvelle(s), {r.modifies} modifiée(s)) {r.detail}")
+    for remarque in rapport.remarques:
+        print(f"  - {remarque}")
+    return 0
+
+
+def cmd_a_relire(args: argparse.Namespace) -> int:
+    """Les fiches que le relecteur doit contrôler, en JSON, avec ce qui leur manque."""
+    import json
+    from datetime import date
+
+    from panade import agent
+
+    con = _ouvrir(args.db)
+    if con is None:
+        return 1
+    try:
+        print(json.dumps(agent.a_relire(con, date.today()), ensure_ascii=False, indent=1))
+    finally:
+        con.close()
+    return 0
+
+
+def cmd_relire(args: argparse.Namespace) -> int:
+    """Applique les verdicts du relecteur. Une fiche approuvée mais incomplète reste en attente."""
+    from pydantic import ValidationError
+
+    from panade import agent
+    from panade.agent import IMAGE_MAX
+    from panade.http import ClientPoli
+
+    con = _ouvrir(args.db)
+    if con is None:
+        return 1
+    try:
+        verdicts = agent.Relectures.model_validate_json(Path(args.fichier).read_text(encoding="utf-8"))
+        if args.sans_reseau:
+            bilan = agent.relire(con, verdicts)
+        else:
+            with ClientPoli(max_octets=IMAGE_MAX) as client:
+                bilan = agent.relire(con, verdicts, client)
+    except (OSError, ValidationError, ValueError) as exc:
+        print(f"Relecture refusée, rien n'a été écrit : {exc}", file=sys.stderr)
+        return 1
+    finally:
+        con.close()
+    print("\n".join(bilan))
+    return 0
+
+
+def cmd_musees_a_completer(args: argparse.Namespace) -> int:
+    """Les fiches de musées à remplir, ou à revérifier (plus de 90 jours), en JSON."""
+    import json
+    from datetime import date
+
+    from panade import musees
+
+    con = _ouvrir(args.db)
+    if con is None:
+        return 1
+    try:
+        print(json.dumps(musees.a_completer(con, date.today()), ensure_ascii=False, indent=1))
+    finally:
+        con.close()
+    return 0
+
+
+def cmd_deposer_musees(args: argparse.Namespace) -> int:
+    """Contrôle et range les fiches de musées lues sur les sites officiels. Une fiche fausse refuse tout."""
+    from datetime import date
+
+    from pydantic import ValidationError
+
+    from panade import musees
+    from panade.agent import IMAGE_MAX
+    from panade.http import ClientPoli
+
+    con = _ouvrir(args.db)
+    if con is None:
+        return 1
+    try:
+        depot = musees.Depot.model_validate_json(Path(args.fichier).read_text(encoding="utf-8"))
+        if args.sans_reseau:
+            bilan = musees.deposer(con, depot, date.today())
+        else:
+            with ClientPoli(max_octets=IMAGE_MAX) as client:
+                bilan = musees.deposer(con, depot, date.today(), client)
+    except (OSError, ValidationError, ValueError) as exc:
+        print(f"Dépôt refusé, rien n'a été écrit : {exc}", file=sys.stderr)
+        return 1
+    finally:
+        con.close()
+    print("\n".join(bilan))
     return 0
 
 
@@ -259,7 +405,8 @@ def cmd_publish(args: argparse.Namespace) -> int:
     if con is None:
         return 1
     try:
-        resume = publish.publier(con, date.today(), args.dossier, a_blanc=args.a_blanc)
+        resume = publish.publier(con, date.today(), args.dossier, a_blanc=args.a_blanc,
+                                 github=args.github or os.environ.get("PANADE_PUBLISH_GITHUB") == "1")
     except publish.PublicationRefusee as exc:
         print(f"Publication refusée : {exc.raison}", file=sys.stderr)
         return exc.code
@@ -345,7 +492,32 @@ def main(argv: list[str] | None = None) -> int:
 
     collecte = sub.add_parser("collect", parents=[commun], help="fait tourner les extracteurs (aucun appel de modèle)")
     collecte.add_argument("--lieu", action="append", metavar="lieu_id", help="un lieu seulement (répétable)")
+    collecte.add_argument("--pages", default="data/pages", help="pages enregistrées à la main (défaut : data/pages)")
     collecte.set_defaults(fonction=cmd_collect)
+
+    tournee = sub.add_parser("a-visiter", parents=[commun], help="la tournée de l'agent IA, en JSON")
+    tournee.set_defaults(fonction=cmd_a_visiter)
+
+    depot = sub.add_parser("deposer", parents=[commun], help="contrôle et range les fiches du collecteur, à relire ensuite")
+    depot.add_argument("fichier")
+    depot.add_argument("--sans-reseau", action="store_true", help="ne vérifie ni les liens ni les photos")
+    depot.set_defaults(fonction=cmd_deposer)
+
+    attente = sub.add_parser("a-relire", parents=[commun], help="les fiches à contrôler par le relecteur, en JSON")
+    attente.set_defaults(fonction=cmd_a_relire)
+
+    verdicts = sub.add_parser("relire", parents=[commun], help="applique les verdicts du relecteur (publier, attendre, ecarter)")
+    verdicts.add_argument("fichier")
+    verdicts.add_argument("--sans-reseau", action="store_true", help="ne vérifie ni les liens ni les photos")
+    verdicts.set_defaults(fonction=cmd_relire)
+
+    fiches = sub.add_parser("musees-a-completer", parents=[commun], help="les fiches de musées à remplir ou à revérifier, en JSON")
+    fiches.set_defaults(fonction=cmd_musees_a_completer)
+
+    depot_musees = sub.add_parser("deposer-musees", parents=[commun], help="contrôle et range les fiches de musées de l'agent")
+    depot_musees.add_argument("fichier")
+    depot_musees.add_argument("--sans-reseau", action="store_true", help="ne vérifie ni les liens ni les photos")
+    depot_musees.set_defaults(fonction=cmd_deposer_musees)
 
     relecture = sub.add_parser("review", parents=[commun], help="ouvre l'écran de relecture local")
     relecture.add_argument("--port", type=int, default=8765)
@@ -358,6 +530,7 @@ def main(argv: list[str] | None = None) -> int:
 
     publication = sub.add_parser("publish", parents=[commun], help="vérifie les garde-fous puis pousse vers le site")
     publication.add_argument("--dossier", default="data", help="dossier des exports (défaut : data)")
+    publication.add_argument("--github", action="store_true", help="pousse l'export sur la branche « donnees » : le site vient le lire")
     publication.add_argument("--a-blanc", action="store_true", help="tout vérifier sans rien envoyer")
     publication.set_defaults(fonction=cmd_publish)
 

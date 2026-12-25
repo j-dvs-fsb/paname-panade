@@ -77,6 +77,14 @@ def empreinte(contenu: dict) -> str:
     return hashlib.sha256(json.dumps(sans, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
+def arrondissement(code_postal: str | None) -> str | None:
+    """75116 est le 16e, comme 75016. Même écriture que sur le site : « Paris 1er », « Paris 16e »."""
+    if not code_postal:
+        return None
+    n = int(code_postal[-2:])
+    return "Paris 1er" if n == 1 else f"Paris {n}e"
+
+
 def _gratuite_publique(brut: str) -> dict:
     g = json.loads(brut)
     return {"categorie": g["statut"], "libelle": LIBELLES[g["statut"]], "prix": g.get("prix"),
@@ -130,7 +138,10 @@ def construire(con: sqlite3.Connection, aujourdhui: date, maintenant: datetime |
             'SELECT "date", libelle, recurrent_annuel, note FROM fermetures WHERE lieu_id = ? ORDER BY recurrent_annuel DESC, "date"',
             (lieu["id"],))]
         lieux.append({
-            "id": lieu["id"], "nom": typo(lieu["nom"]), "famille": lieu["famille_id"], "logo_url": lieu["logo_url"],
+            "id": lieu["id"], "nom": typo(lieu["nom"]),
+            "description": typo(lieu["description"]), "adresse": lieu["adresse"], "code_postal": lieu["code_postal"],
+            "arrondissement": arrondissement(lieu["code_postal"]), "site_url": lieu["site_url"], "image_url": lieu["image_url"],
+            "famille": lieu["famille_id"], "logo_url": lieu["logo_url"],
             "tarifs_url": lieu["tarifs_url"], "horaires_url": lieu["horaires_url"], "expos_url": lieu["expos_url"],
             "plateforme_billetterie": lieu["plateforme_billetterie"], "verifie_le": lieu["verifie_le"],
             "perime": True if lieu["verifie_le"] < limite_peremption else None,

@@ -28,6 +28,12 @@ Le site doit :
 Si le collecteur ne publie pas un matin (garde-fou, panne), le site continue avec le dernier
 export reçu. C'est la seule garantie qui compte.
 
+### Autre voie : le site vient lire l'export
+
+`panade publish --github` dépose le même fichier sur la branche `donnees` du dépôt, sous le nom
+`export.json`. Le site le lit toutes les heures et lui applique les mêmes contrôles (`empreinte`, format,
+tout ou rien). Aucun jeton ne circule. Un export plus ancien que le dernier appliqué est ignoré.
+
 ## Format (`version` 1)
 
 ```json
@@ -41,6 +47,8 @@ export reçu. C'est la seule garantie qui compte.
       "id": "musee-d-art-et-d-histoire-du-judaisme",
       "nom": "Musée d'art et d'histoire du judaïsme",
       "famille": "prive_assoc",
+      "description": "…", "adresse": "71 rue du Temple", "code_postal": "75003", "arrondissement": "Paris 3e",
+      "site_url": "https://…", "image_url": "https://…",
       "logo_url": "https://…", "tarifs_url": "https://…", "horaires_url": "https://…", "expos_url": "https://…",
       "plateforme_billetterie": "mahj.tickeasy.com (Vivaticket)",
       "verifie_le": "2026-09-19",
@@ -75,6 +83,9 @@ export reçu. C'est la seule garantie qui compte.
 - Les tarifs non vérifiés ne sont jamais exportés.
 - Un montant entier s'écrit sans décimale (`5`, jamais `5.0`) : le site recalcule l'empreinte en
   JavaScript, qui ne fait pas la différence.
+- `description`, `adresse`, `code_postal`, `arrondissement`, `site_url`, `image_url` : la fiche du musée.
+  Le site remplit ce qui est vide chez lui et met à jour ce qui venait d'un export, jamais ce qui est
+  saisi dans l'admin.
 - `horaires_resume` : les horaires du lieu en une phrase, pour une exposition temporaire, valables
   le jour de l'export. Le site s'en sert quand le musée n'a pas d'horaires saisis.
 

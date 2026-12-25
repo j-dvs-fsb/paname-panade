@@ -19,7 +19,7 @@ import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
-from panade import extractors, html as h
+from panade import extractors, html as h, pages as pages_deposees
 from panade.extractors import ExpoBrute
 from panade.http import AccesRefuse, ClientPoli, ErreurReseau, Verdict
 
@@ -52,7 +52,9 @@ def _hash_source(expo: ExpoBrute) -> str:
     return hashlib.sha256(contenu.encode("utf-8")).hexdigest()[:16]
 
 
-def collecter(con: sqlite3.Connection, client: ClientPoli, *, maintenant=None, lieux_ids=None) -> list[Resultat]:
+def collecter(con: sqlite3.Connection, client: ClientPoli, *, maintenant=None, lieux_ids=None,
+              pages: dict | None = None) -> list[Resultat]:
+    """`pages` : les pages déposées à la main, par lieu (voir pages.py). Elles remplacent la requête."""
     maintenant = maintenant or (lambda: datetime.now(timezone.utc))
     requete = "SELECT * FROM lieux WHERE 1 = 1"
     params: list = []
@@ -66,7 +68,9 @@ def collecter(con: sqlite3.Connection, client: ClientPoli, *, maintenant=None, l
         if choix is None:
             resultats.append(Resultat(lieu["id"], "sans_extracteur"))
             continue
-        resultats.append(_passage(con, client, lieu, *choix, maintenant, deja))
+        page = (pages or {}).get(lieu["id"])
+        lues = {pages_deposees.source(choix[1], lieu): pages_deposees.reponse(page)} if page else deja
+        resultats.append(_passage(con, client, lieu, *choix, maintenant, lues))
     return resultats
 
 
@@ -157,6 +161,8 @@ def _ranger(con, lieu, nom: str, expos: list[ExpoBrute], aujourdhui: str, result
                 changement, renvoyee = _mettre_a_jour(con, existante, nom, expo, aujourdhui)
                 resultat.modifies += changement
                 resultat.renvoyes_en_revue += renvoyee
+                if existante["url"]:
+                    vues.add(existante["url"])      # l'agent a pu corriger le lien : c'est la même exposition
             if expo.url:
                 vues.add(expo.url)
         # Une exposition de cet extracteur qui n'est plus sur la page : on ne la supprime pas,
@@ -193,10 +199,22 @@ def _mettre_a_jour(con, existante, nom: str, expo: ExpoBrute, aujourdhui: str) -
         return 0, 0
     provenance = json.loads(existante["provenance"] or "{}")
     nouveau, cle_modifiee = {}, False
+    relue_par_l_agent = provenance.get("relu") == "agent" and nom != "agent"
+    if relue_par_l_agent:
+        # La fiche a été nettoyée par l'agent : tant que la page ne bouge pas, l'extracteur n'y touche plus.
+        page = _hash_source(expo)
+        inchangee = provenance.get("vu_page") in (None, page)
+        provenance["vu_page"] = page
+        if inchangee:
+            con.execute("UPDATE expositions SET vu_le = ?, source = ?, provenance = ? WHERE id = ?",
+                        (aujourdhui, nom, json.dumps(provenance, ensure_ascii=False), existante["id"]))
+            return 0, 0
     for champ in CHAMPS_PAGE:
         valeur = getattr(expo, champ)
         if provenance.get(champ) == "humain" or valeur is None:
             continue
+        if relue_par_l_agent and champ not in CHAMPS_CLES and existante[champ]:
+            continue      # son texte, sa photo et son lien valent mieux que ceux de la page de liste
         if valeur == existante[champ]:
             if champ not in provenance:      # la page confirme une valeur venue d'ailleurs (classeur)
                 provenance[champ] = expo.provenance.get(champ, "carte")

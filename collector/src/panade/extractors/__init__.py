@@ -9,9 +9,14 @@ traduit cette provenance en score de confiance.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import date
 from types import ModuleType
+
+
+# Pictogrammes d'accessibilité, logos et icônes : ce ne sont pas des photos d'exposition.
+PAS_UNE_PHOTO = re.compile(r"picto|favicon|apple-touch-icon|mobilite(%20|[-_ ])reduite|\.svg(\?|#|$)|\.ico(\?|#|$)", re.I)
 
 
 @dataclass
@@ -24,6 +29,10 @@ class ExpoBrute:
     description: str | None = None
     portee: str = "temporaire"
     provenance: dict[str, str] = field(default_factory=dict)
+
+    def __post_init__(self):
+        if self.image_url and PAS_UNE_PHOTO.search(self.image_url):
+            self.image_url = None
 
 
 def disponibles() -> dict[str, ModuleType]:

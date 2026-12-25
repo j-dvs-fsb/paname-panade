@@ -26,7 +26,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from panade import alerts, export, validate
+from panade import alerts, depot_git, export, validate
 from panade.http import USER_AGENT
 
 SEUIL_VOLUME = 0.70
@@ -133,7 +133,7 @@ def envoyer(contenu: dict, url: str, jeton: str, client: httpx.Client | None = N
 
 def publier(con: sqlite3.Connection, aujourdhui: date, dossier: str | Path, *, url: str | None = None,
             jeton: str | None = None, a_blanc: bool = False, client: httpx.Client | None = None,
-            maintenant: datetime | None = None, webhook: str | None = None) -> dict:
+            maintenant: datetime | None = None, webhook: str | None = None, github: bool = False) -> dict:
     """Renvoie un compte rendu. Lève PublicationRefusee (avec code de sortie) si rien n'est publié."""
     maintenant = maintenant or datetime.now(timezone.utc)
     dossier = Path(dossier)
@@ -144,7 +144,7 @@ def publier(con: sqlite3.Connection, aujourdhui: date, dossier: str | Path, *, u
         alerts.notifier(niveau, f"publication refusée : {raison}", dossier=dossier, maintenant=maintenant, webhook=webhook)
         raise PublicationRefusee(raison, code)
 
-    if not a_blanc:
+    if not a_blanc and not github:
         if not url or not jeton:
             refuser("PANADE_PUBLISH_URL et PANADE_PUBLISH_TOKEN doivent être définis", "grave", 4)
         try:
@@ -183,9 +183,16 @@ def publier(con: sqlite3.Connection, aujourdhui: date, dossier: str | Path, *, u
     if a_blanc:
         return resume
 
-    reponse = envoyer(verdict.contenu, url, jeton, client)
-    if not 200 <= reponse.status_code < 300:
-        refuser(f"le site a répondu HTTP {reponse.status_code} : {reponse.text[:200]}", "grave", 3)
+    if github:
+        try:
+            depot_git.pousser(chemin, f"Données du {aujourdhui.strftime('%d/%m/%Y')} : {compte['lieux']} lieux, "
+                                      f"{compte['expositions']} expositions")
+        except depot_git.EchecGit as exc:
+            refuser(f"envoi sur GitHub impossible : {exc}", "grave", 3)
+    else:
+        reponse = envoyer(verdict.contenu, url, jeton, client)
+        if not 200 <= reponse.status_code < 300:
+            refuser(f"le site a répondu HTTP {reponse.status_code} : {reponse.text[:200]}", "grave", 3)
     (dossier / "publie").mkdir(parents=True, exist_ok=True)
     temporaire = derniere.with_suffix(".tmp")
     temporaire.write_text(chemin.read_text(encoding="utf-8"), encoding="utf-8")

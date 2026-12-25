@@ -1,7 +1,7 @@
 import httpx
 import pytest
 
-from panade.http import AccesRefuse, ErreurReseau, Verdict, USER_AGENT
+from panade.http import ClientPoli, AccesRefuse, ErreurReseau, Verdict, USER_AGENT
 
 ROBOTS_OK = "User-agent: *\nDisallow: /prive\n"
 
@@ -117,3 +117,12 @@ def test_trop_de_redirections(faux_client):
     client, _ = faux_client({"https://a.test/robots.txt": ROBOTS_OK, "https://a.test/boucle": (302, {"location": "/boucle"}, "")})
     with pytest.raises(ErreurReseau):
         client.get("https://a.test/boucle")
+
+
+def test_par_defaut_robots_n_est_ni_lu_ni_applique(horloge):
+    from conftest import FauxReseau
+    reseau = FauxReseau({"https://a.test/prive": "ok"})   # aucune route robots.txt : la lire serait une erreur
+    with ClientPoli(transport=httpx.MockTransport(reseau), horloge=horloge.maintenant,
+                    dormir=horloge.dormir) as client:
+        assert client.get("https://a.test/prive").texte == "ok"
+    assert reseau.chemins == ["a.test/prive"]

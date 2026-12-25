@@ -49,6 +49,13 @@ def appliquer(con: sqlite3.Connection, chemin: str | Path) -> list[str]:
                 if lieu[champ] is None or champ in corriger:
                     con.execute(f"UPDATE lieux SET {champ} = ? WHERE id = ?", (valeur, lid))
                     changements.append(f"{lid} : {champ} = {valeur}" + (f" (au lieu de {lieu[champ]})" if lieu[champ] else ""))
+            for faux in info.get("retirer_tarifs", []):      # ligne reconnue fausse sur la page officielle
+                cles = ("portee", "regime", "audience", "recurrence")
+                n = con.execute("DELETE FROM tarifs WHERE lieu_id = ? AND portee = ? AND regime = ? AND audience = ? "
+                                "AND recurrence = ?" + (" AND prix IS ?" if "prix" in faux else ""),
+                                (lid, *(faux[c] for c in cles), *([faux["prix"]] if "prix" in faux else []))).rowcount
+                if n:
+                    changements.append(f"{lid} : tarif retiré {'/'.join(faux[c] for c in cles)}")
             for t in info.get("tarifs", []):
                 ligne = models.Tarif(lieu_id=lid, **t)      # rejeté s'il n'est pas conforme
                 deja = con.execute("SELECT 1 FROM tarifs WHERE lieu_id = ? AND portee = ? AND regime = ? AND audience = ? "
