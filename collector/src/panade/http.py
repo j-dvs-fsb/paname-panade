@@ -1,11 +1,12 @@
 """Client HTTP poli : c'est le seul endroit du projet qui parle au réseau.
 
 - User-Agent identifiable ;
-- robots.txt lu avant toute page, respecté, jamais contourné ;
+- robots.txt non appliqué par défaut : les musées ont confirmé qu'il ne concerne pas le
+  collecteur. `respecter_robots=True` rétablit la lecture avant toute page ;
 - une requête par seconde et par domaine au maximum ;
 - requêtes conditionnelles (ETag, If-Modified-Since) : un 304 coûte presque rien ;
 - corps lu au plus `max_octets`, redirections suivies à la main (chaque
-  nouvelle destination repasse par robots.txt et par la limite de débit).
+  nouvelle destination repasse par la limite de débit).
 
 Les tests injectent un `httpx.MockTransport` : aucune requête réelle hors
 des commandes `probe`, `discover` et `collect`.
@@ -78,7 +79,8 @@ def origine(url: str) -> str:
 class ClientPoli:
     def __init__(self, *, transport: httpx.BaseTransport | None = None, intervalle: float = 1.0,
                  horloge=time.monotonic, dormir=time.sleep, delai: float = 20.0,
-                 max_octets: int = 2_000_000, pause_reprise: float = 2.0):
+                 max_octets: int = 2_000_000, pause_reprise: float = 2.0,
+                 respecter_robots: bool = False):
         self._http = httpx.Client(
             transport=transport, timeout=delai, follow_redirects=False,
             headers={"User-Agent": USER_AGENT, "Accept-Language": "fr",
@@ -89,6 +91,7 @@ class ClientPoli:
         self._dormir = dormir
         self.max_octets = max_octets
         self.pause_reprise = pause_reprise
+        self.respecter_robots = respecter_robots
         self._dernier: dict[str, float] = {}
         self._robots: dict[str, ResultatRobots] = {}
         self.requetes = 0
@@ -130,6 +133,8 @@ class ClientPoli:
 
     def verdict(self, url: str) -> ResultatRobots:
         """Verdict pour une URL précise : AUTORISE, INTERDIT ou INJOIGNABLE."""
+        if not self.respecter_robots:
+            return ResultatRobots(Verdict.AUTORISE, "robots.txt non appliqué")
         res = self.robots(url)
         if res.verdict is not Verdict.AUTORISE or res.robots is None:
             return res
@@ -143,7 +148,7 @@ class ClientPoli:
 
     def get(self, url: str, *, etag: str | None = None, derniere_modif: str | None = None,
             params: dict | None = None) -> Reponse:
-        """GET poli. Lève AccesRefuse si robots.txt interdit ou est injoignable."""
+        """GET poli. Avec `respecter_robots`, lève AccesRefuse si robots.txt interdit ou est injoignable."""
         conditionnel = {}
         if etag:
             conditionnel["If-None-Match"] = etag

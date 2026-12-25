@@ -25,9 +25,24 @@ l'**Hébergement Web Infomaniak** via un site de type **Node.js**, et se connect
 | `GOOGLE_CLIENT_ID` | (optionnel) identifiant OAuth Google |
 | `GOOGLE_CLIENT_SECRET` | (optionnel) secret OAuth Google |
 | `PORT` | **fournie automatiquement par Infomaniak** - ne pas fixer |
+| `PANADE_EXPORT_URL` | (optionnel) adresse de l'export du collecteur sur GitHub |
 | `PANADE_IMPORT_TOKEN` | (optionnel) jeton du connecteur du collecteur, 32 caractères minimum : `openssl rand -hex 32` |
 
-### Connecteur du Panade Collector (`POST /api/import`)
+### Expositions du Panade Collector, lues sur GitHub (voie recommandée)
+Le collecteur (sur le Mac) dépose son export sur la branche `donnees` du dépôt ; le site le lit au
+démarrage puis toutes les heures, le vérifie et l'applique en entier ou pas du tout.
+
+1. Déploie la version du site qui contient `src/services/collectorPull.js`.
+2. Dans le Manager, ajoute la variable
+   `PANADE_EXPORT_URL=https://raw.githubusercontent.com/j-dvs-fsb/paname-panade/donnees/export.json`.
+3. Sur le Mac, dans `collector/.env` : `PANADE_PUBLISH_GITHUB=1`, puis `panade publish` une première
+   fois (elle crée la branche `donnees`).
+4. Redémarre le site : le journal affiche « [collecteur] Export lu sur GitHub et appliqué ».
+
+Pas de jeton à partager. Si GitHub ne répond pas, le site garde ses données. La branche `donnees` ne
+contient que ce fichier : ne la fusionne pas dans `main` et ne branche pas le déploiement dessus.
+
+### Autre voie : le collecteur envoie au site (`POST /api/import`)
 Chaque matin, le collecteur (sur le Mac) envoie son export au site. Le site vérifie le jeton,
 l'empreinte et le format, puis applique tout ou rien ; sinon il garde ce qu'il avait. Sans
 `PANADE_IMPORT_TOKEN`, le point d'entrée répond 503 et n'accepte rien.
@@ -39,7 +54,8 @@ l'empreinte et le format, puis applique tout ou rien ; sinon il garde ce qu'il a
    puis `panade publish`.
 
 Ce que fait l'import : il rattache chaque lieu à un musée du site (sinon il le crée), complète les
-horaires d'un musée qui n'en a pas, crée ou met à jour les expositions (`external_id` =
+champs vides de la fiche du musée (description, adresse, arrondissement, site, photo, horaires) sans
+toucher à ce qui est saisi dans l'admin, crée ou met à jour les expositions (`external_id` =
 `collecteur:<id>`), masque celles qui ont quitté l'export, et ignore les expos « payant » ou
 « à confirmer » ainsi que celles déjà présentes par une autre source. Les 7 derniers exports
 reçus sont gardés dans la table `collector_import`.

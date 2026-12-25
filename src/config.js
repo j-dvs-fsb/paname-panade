@@ -49,6 +49,10 @@ const config = {
   siteUrl: (process.env.SITE_URL || "").trim().replace(/\/+$/, "") || null,
   // Jeton partagé avec le Panade Collector (POST /api/import). Absent ou trop
   // court : le point d'entrée répond 503 et n'accepte rien.
+  // Adresse de l'export du collecteur (branche « donnees » du dépôt GitHub).
+  // Renseignée, le site va le lire au démarrage puis toutes les heures
+  // (services/collectorPull.js). Vide : il ne va rien chercher.
+  exportUrl: (process.env.PANADE_EXPORT_URL || "").trim() || null,
   importToken: (process.env.PANADE_IMPORT_TOKEN || "").trim() || null,
 };
 

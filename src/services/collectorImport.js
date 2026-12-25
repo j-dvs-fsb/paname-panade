@@ -10,8 +10,10 @@
 // Ce que fait l'import :
 //   - chaque lieu est rattaché à un musée du site (alias, même slug, ou slug
 //     qui commence par l'identifiant du lieu) ; à défaut, le musée est créé ;
-//   - les horaires du collecteur complètent un musée qui n'en a pas (jamais
-//     d'écrasement d'une saisie faite dans l'admin) ;
+//   - la fiche du musée (description, adresse, arrondissement, site, photo,
+//     horaires) est complétée champ par champ, là où il n'y a rien. Une valeur
+//     venue d'un export précédent suit les mises à jour du collecteur ; ce qui
+//     est saisi ou corrigé dans l'admin n'est jamais écrasé ;
 //   - chaque exposition est créée ou mise à jour, repérée par son
 //     external_id « collecteur:<id> » ;
 //   - une exposition du collecteur qui n'est plus dans l'export est masquée
@@ -27,7 +29,7 @@ const { Op } = require("sequelize");
 const { sequelize, Museum, Exposition, CollectorImport } = require("../models");
 const ALIASES = require("../data/collectorAliases");
 const { toSlug } = require("../lib/slug");
-const { safeUrl } = require("../lib/values");
+const { safeUrl, isIconUrl } = require("../lib/values");
 
 const VERSION = 1;
 const PREFIXE = "collecteur:";
@@ -78,6 +80,12 @@ function verifier(contenu) {
     const ou = `lieux[${i}]`;
     if (!lieu || !/^[a-z0-9]+([_-][a-z0-9]+)*$/.test(lieu.id || "")) erreurs.push(`${ou}.id invalide`);
     if (!estTexte(lieu && lieu.nom)) erreurs.push(`${ou}.nom manquant`);
+    for (const c of ["description", "adresse", "code_postal", "arrondissement"]) {
+      if (lieu && lieu[c] !== undefined && !estTexte(lieu[c])) erreurs.push(`${ou}.${c} invalide`);
+    }
+    for (const u of ["site_url", "image_url"]) {
+      if (lieu && lieu[u] !== undefined && !safeUrl(lieu[u])) erreurs.push(`${ou}.${u} invalide`);
+    }
     const expos = (lieu && lieu.expositions) || [];
     if (!Array.isArray(expos)) return erreurs.push(`${ou}.expositions n'est pas une liste`);
     expos.forEach((e, j) => {
@@ -126,6 +134,45 @@ function trouverMusee(id, musees) {
   return prefixe.length === 1 ? prefixe[0] : null;
 }
 
+// La fiche du musée telle que l'export la décrit, aux noms de colonnes du site.
+function ficheMusee(lieu) {
+  return {
+    description: lieu.description,
+    address: lieu.adresse && [lieu.adresse, lieu.code_postal && `${lieu.code_postal} Paris`].filter(Boolean).join(", ").slice(0, 300),
+    arrondissement: lieu.arrondissement,
+    website: safeUrl(lieu.site_url),
+    expos_url: safeUrl(lieu.expos_url),
+    horaires: lieu.horaires_resume && lieu.horaires_resume.slice(0, 500),
+    horaires_url: safeUrl(lieu.horaires_url),
+    image_url: safeUrl(lieu.image_url),
+  };
+}
+
+// Ce que les exports déjà reçus ont pu écrire : « lieu champ valeur ».
+async function valeursDejaRecues(transaction) {
+  const recues = new Set();
+  for (const { contenu } of await CollectorImport.findAll({ attributes: ["contenu"], transaction })) {
+    for (const lieu of JSON.parse(contenu).lieux) {
+      for (const [champ, valeur] of Object.entries(ficheMusee(lieu))) recues.add(`${lieu.id} ${champ} ${valeur}`);
+    }
+  }
+  return recues;
+}
+
+// À écrire : ce qui manque sur le site, et ce que le collecteur y avait mis et a changé depuis.
+function complementsMusee(lieu, musee, recues) {
+  const vide = (v) => !v || !String(v).trim();
+  const complements = {};
+  for (const [champ, valeur] of Object.entries(ficheMusee(lieu))) {
+    const actuelle = musee[champ];
+    if (vide(valeur) || valeur === actuelle) continue;
+    // Une icône reprise par erreur ne compte pas comme une photo.
+    const libre = vide(actuelle) || (champ === "image_url" && isIconUrl(actuelle));
+    if (libre || recues.has(`${lieu.id} ${champ} ${actuelle}`)) complements[champ] = valeur;
+  }
+  return complements;
+}
+
 async function slugLibre(base, pris, transaction) {
   base = toSlug(base).slice(0, 200) || "exposition";
   let slug = base;
@@ -151,7 +198,7 @@ function doublon(e, musee, existantes) {
 
 async function appliquer(contenu) {
   const bilan = {
-    lieux: contenu.lieux.length, musees_rattaches: 0, musees_crees: [], horaires_completes: 0,
+    lieux: contenu.lieux.length, musees_rattaches: 0, musees_crees: [], fiches_completees: 0, horaires_completes: 0,
     expos_creees: 0, expos_mises_a_jour: 0, expos_retirees: 0, doublons_ignores: [], non_affichees: {},
   };
   const transaction = await sequelize.transaction();
@@ -166,6 +213,7 @@ async function appliquer(contenu) {
       (await Exposition.findAll({ where: { external_id: { [Op.like]: `${PREFIXE}%` } }, transaction }))
         .map((x) => [x.external_id, x])
     );
+    const recues = await valeursDejaRecues(transaction);
     const vues = new Set();
     const slugsPris = new Set();
 
@@ -180,10 +228,9 @@ async function appliquer(contenu) {
         musees.push(musee);
         bilan.musees_crees.push(lieu.id);
       }
-      const complements = {};
-      if (!musee.horaires && estTexte(lieu.horaires_resume)) complements.horaires = lieu.horaires_resume.slice(0, 500);
-      if (!musee.horaires_url && safeUrl(lieu.horaires_url)) complements.horaires_url = safeUrl(lieu.horaires_url);
+      const complements = complementsMusee(lieu, musee, recues);
       if (complements.horaires) bilan.horaires_completes += 1;
+      if (Object.keys(complements).length) bilan.fiches_completees += 1;
       if (Object.keys(complements).length) await musee.update(complements, { transaction, hooks: false });
 
       for (const e of lieu.expositions || []) {

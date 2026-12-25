@@ -1,7 +1,8 @@
 """`panade validate` : conformité, cohérence, dédoublonnage, confiance, gratuité.
 
 Rien n'est « rattrapé » : une exposition non conforme est bloquée en `en_revue` avec son
-motif, pas corrigée. Seule une personne publie ce que la machine n'est pas sûre de lire.
+motif, pas corrigée. Ce que la machine n'est pas sûre de lire attend le relecteur (`panade relire`)
+ou une personne.
 
 Ordre : 1. conformité  2. doublons  3. confiance  4. gratuité (garde-fou 3)  5. promotion.
 """
@@ -22,6 +23,7 @@ from panade import gratuite, models
 
 SEUIL_PAR_DEFAUT = 0.8
 FENETRE_ANNEES = 3
+CONFIANCE_RELUE_AGENT = 0.9    # fiche complète, contrôlée par l'agent relecteur : publiable seule
 
 # D'où vient une valeur -> à quel point on s'y fie. Les extracteurs déclarent la provenance,
 # la confiance se décide ici, à un seul endroit.
@@ -33,6 +35,7 @@ CONFIANCE_PROVENANCE = {
     "texte_fr_annee_deduite": 0.6,    # année absente, déduite de la date du jour
     "absente": 0.0,
     "incertaine": 0.5,                # portée (permanent ou temporaire) que la page ne tranche pas
+    "agent": 0.7,                     # lu par l'agent IA : sous le seuil, le relecteur passe derrière
     "humain": 1.0,
 }
 
@@ -60,6 +63,8 @@ def confiance(expo: sqlite3.Row | dict) -> tuple[float | None, str | None]:
         return None, None
     if provenance.get("relu") == "humain":
         return 1.0, None      # une personne a relu et publié : la machine ne revient pas dessus
+    if provenance.get("relu") == "agent":
+        return CONFIANCE_RELUE_AGENT, None
     scores = {"titre": CONFIANCE_PROVENANCE.get(provenance.get("titre"), 0.0)}
     if expo["url"]:
         scores["url"] = CONFIANCE_PROVENANCE.get(provenance.get("url"), 0.0)

@@ -7,5 +7,7 @@ __pycache__/
 .env
 logs/
 data/exports/
+data/agent/
+data/pages/
 data/publie/
 data/alertes.log

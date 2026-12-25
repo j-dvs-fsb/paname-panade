@@ -141,7 +141,7 @@ def test_rejeter(ctx):
     i = ajouter(con, "Atelier mal classé")
     r = client.post(f"/item/{i}/rejeter", data={"csrf": jeton(client, i)})
     assert r.status_code == 303 and ligne(con, i)["etat"] == "rejete"
-    assert ligne(con, i)["motif_revue"] == "rejetée par une personne"
+    assert ligne(con, i)["motif_revue"] == "écartée à la main"
 
 
 @pytest.mark.parametrize("csrf", ["", "faux"])

@@ -31,7 +31,9 @@ remplie : pour repartir de zéro, supprimer le fichier. La sauvegarde est une co
 | `panade probe <lieu_id>`, `--verifies` | classe en T0..T4, rien d'écrit sans `--ecrire` | oui, poli |
 | `panade discover <lieu_id>` | trouve la page des expositions, garde une fixture réduite | oui, poli |
 | `panade completer` | applique `data/lieux_web.json` (fait aussi par `init`) | non |
-| `panade collect [--lieu X]` | fait tourner les extracteurs, **aucun appel de modèle** | oui, poli |
+| `panade collect [--lieu X]` | fait tourner les extracteurs | oui, poli |
+| `panade a-visiter` | la tournée de l'agent : lieux muets, en erreur ou sans extracteur (JSON) | non |
+| `panade deposer <fichier>` | contrôle les fiches de l'agent (dates citées, liens, photos), range en relecture | oui, poli |
 | `panade validate` | conformité, doublons, confiance, gratuité calculée | non |
 | `panade review` | écran de relecture local (`http://127.0.0.1:8765`) | non |
 | `panade export` | produit `data/exports/export-….json`, ne publie pas | non |
@@ -48,6 +50,31 @@ Une exposition lue de façon sûre (dates lisibles par une machine, titre et lie
 publiée par `validate`. Les autres attendent une personne dans `panade review`, avec le motif
 affiché : dates déduites, portée incertaine, gratuité modifiée, disparue de la page.
 
+## L'agent Collecteur (v1.2)
+
+Les extracteurs lisent les sites qui se laissent lire ; l'agent IA s'occupe du reste dans Chrome,
+sur ce Mac. Sa définition est dans `.claude/agents/collecteur.md`, à la racine du dépôt.
+
+```bash
+sh deploy/agent.sh      # Chrome ouvert, extension connectée
+```
+
+Une nuit complète, dans l'ordre :
+
+1. `collect`, puis l'agent **collecteur** : `a-visiter` -> lecture dans Chrome -> `deposer`, et quelques
+   fiches de musées (`musees-a-completer` -> `deposer-musees`, revérifiées tous les 90 jours) ;
+2. l'agent **relecteur** : `a-relire` -> comparaison avec la page officielle -> `relire` ;
+3. `validate` publie seul ce qui est approuvé **et** complet (dates, lien, photo, description) ;
+4. `publish` envoie au site, si un envoi est configuré dans `.env`.
+
+Une fiche incomplète attend et repasse au relecteur sept jours plus tard. Personne n'a à valider ;
+`panade review` reste là pour corriger à la main, et ce qui est corrigé à la main prime toujours.
+Le modèle du relecteur se change dans `.claude/agents/relecteur.md` (`model:`).
+
+**Pages enregistrées à la main** : un site qui bloque la lecture (mahJ) se donne une fois par mois.
+Enregistrer la page des expositions en HTML et la déposer dans `data/pages/`. Le musée est reconnu
+tout seul ; la page sert pendant 45 jours, sans aucune requête vers le site.
+
 ## Ce que le code garantit
 
 - **La gratuité n'est jamais lue sur une page.** Elle est calculée par `gratuite.py` (fonction
@@ -60,8 +87,8 @@ affiché : dates déduites, portée incertaine, gratuité modifiée, disparue de
 - **Les trois garde-fous de `publish`** : moins de 70 % des expos attendues (refus), un lieu qui
   n'en a plus (on garde la veille, pour lui seul), une gratuité modifiée sans relecture (l'expo
   sort de l'export). Le garde-fou 2 ne reprend jamais ce qu'une règle ou une personne a retiré.
-- **Politesse réseau** (`http.py`, le seul code qui parle au réseau) : `robots.txt` lu et
-  respecté avant toute page, un `robots.txt` en panne fait s'abstenir sans conclure à un T4,
+- **Politesse réseau** (`http.py`, le seul code qui parle au réseau) : `robots.txt` non appliqué
+  (accord des musées),
   une requête par seconde et par domaine, User-Agent identifiable, requêtes conditionnelles,
   jamais de contournement d'une protection.
 - **Le travail humain n'est jamais écrasé** : une correction faite dans l'écran de relecture
@@ -87,8 +114,13 @@ Les secrets vont dans `.env` (chmod 600), sur le modèle de `.env.exemple` :
 ```
 PANADE_PUBLISH_URL=https://paname-panade.fr/api/import
 PANADE_PUBLISH_TOKEN=...
+PANADE_PUBLISH_GITHUB=1         # ou bien : passer par GitHub, sans adresse ni jeton
 PANADE_ALERT_WEBHOOK=...        # facultatif, format compatible Slack, Mattermost, Discord
 ```
+
+Avec `PANADE_PUBLISH_GITHUB=1` (ou `panade publish --github`), l'export part sur la branche
+`donnees` du dépôt, seule, sans toucher à la copie de travail. Le site vient l'y lire toutes les
+heures (`PANADE_EXPORT_URL`, voir `DEPLOY.md`). Le dépôt est public : l'export l'est donc aussi.
 
 Un lieu silencieux deux nuits de suite déclenche une alerte à la fin de `collect`, puis une
 fois par semaine tant qu'il l'est. Les alertes vont dans `data/alertes.log`.

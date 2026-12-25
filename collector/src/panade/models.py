@@ -111,6 +111,13 @@ class Lieu(Row):
     notes_crawler: str | None = None
     verifie_le: IsoDate | None = None
     verifie_par: str | None = None
+    site_url: Url | None = None
+    description: str | None = None
+    adresse: str | None = None
+    code_postal: str | None = None
+    image_url: Url | None = None
+    fiche_source: str | None = None
+    fiche_verifiee_le: IsoDate | None = None
 
     @model_validator(mode="after")
     def _verifie_a_une_date(self):

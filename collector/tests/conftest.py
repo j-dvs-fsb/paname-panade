@@ -123,6 +123,7 @@ def faux_client(horloge):
     clients = []
 
     def fabrique(routes: dict, **options):
+        options.setdefault("respecter_robots", True)  # le mode par défaut a son propre test
         reseau = FauxReseau(routes)
         client = ClientPoli(transport=httpx.MockTransport(reseau), horloge=horloge.maintenant,
                             dormir=horloge.dormir, **options)
