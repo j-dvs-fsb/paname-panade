@@ -38,6 +38,7 @@ const CATEGORIES = new Set(["gratuit_tous", "gratuit_26", "reduit_26", "payant",
 const AFFICHEES = new Set(["gratuit_tous", "gratuit_26", "reduit_26"]);
 const PORTEES = new Set(["permanent", "temporaire"]);
 const IMPORTS_GARDES = 7;
+const ID_MAX = 60;
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 class ImportRefuse extends Error {
@@ -130,7 +131,10 @@ function trouverMusee(id, musees) {
   }
   const meme = musees.find((m) => m.slug === id);
   if (meme) return meme;
-  const prefixe = musees.filter((m) => m.slug.startsWith(id + "-"));
+  // Le collecteur coupe ses identifiants à 60 caractères, parfois au milieu d'un
+  // mot (« …-de-la-ville-de-pari ») : le slug du site continue sans tiret.
+  const coupe = id.length >= ID_MAX - 1;
+  const prefixe = musees.filter((m) => m.slug.startsWith(coupe ? id : id + "-"));
   return prefixe.length === 1 ? prefixe[0] : null;
 }
 
@@ -322,4 +326,4 @@ async function recevoir(corps, idempotencyKey) {
   return { applique: true, bilan: await appliquer(contenu) };
 }
 
-module.exports = { recevoir, appliquer, verifier, empreinte, canonique, ImportRefuse, PREFIXE, RETIREE };
+module.exports = { trouverMusee, recevoir, appliquer, verifier, empreinte, canonique, ImportRefuse, PREFIXE, RETIREE };
