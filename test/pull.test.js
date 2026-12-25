@@ -89,3 +89,15 @@ test("une valeur venue du collecteur suit ses mises à jour, une correction de l
   assert.equal(m.website, "https://corrige-a-la-main.test/");
   assert.equal(m.description, "Saisie dans l'admin");
 });
+
+test("un identifiant coupé à 60 caractères retrouve son musée au lieu d'en créer un double", () => {
+  const { trouverMusee } = require("../src/services/collectorImport");
+  const musees = [
+    { slug: "musee-cernuschi-musee-des-arts-de-l-asie-de-la-ville-de-paris" },
+    { slug: "musee-national-de-l-histoire-et-des-cultures-de-l-immigration" },
+    { slug: "musee-de-la-marine-nationale" },
+  ];
+  assert.equal(trouverMusee("musee-cernuschi-musee-des-arts-de-l-asie-de-la-ville-de-pari", musees), musees[0]);
+  assert.equal(trouverMusee("musee-national-de-l-histoire-et-des-cultures-de-l-immigratio", musees), musees[1]);
+  assert.equal(trouverMusee("musee-de-la-mar", musees), null);
+});
